@@ -38,6 +38,24 @@ tbody tr:nth-child(even) td.nm{background:var(--card)}
 #gr td.dg{background:var(--diag)!important}
 #gr td.w{font-weight:600}
 #msg{text-align:center;color:var(--ko);font-weight:600}
+.imp{font:inherit;font-weight:600;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:9px 18px;cursor:pointer}
+@media print{
+  :root,:root:not([data-theme="light"]){--bg:#fff;--ink:#000;--mute:#333;--head:#b8dce8;--band:#e1f0f5;--card:#fff;--line:#999;--diag:#d9e3e8;color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:12px}
+  .bar,#rafr,#msg{display:none!important}
+  main{max-width:none;padding:0}
+  header{margin-bottom:8px}
+  h1{font-size:20px}.sub{font-size:14px}h2{font-size:13px;margin:6px 0}
+  .wrap{overflow:visible!important;border:0}
+  td.nm,th.nm{position:static}
+  table{width:100%}
+  #cl th,#cl td{font-size:13px;padding:5px 8px}
+  #gr th,#gr td{font-size:var(--fp,11px);padding:2px 3px}
+  #gr td{min-width:0}
+  .vt{min-width:0;font-size:var(--fp,11px);padding:4px 1px}
+  tr{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -51,6 +69,7 @@ tbody tr:nth-child(even) td.nm{background:var(--card)}
 <button id="b-resultats" aria-pressed="false">Résultats par participant</button>
 <button id="b-classement" aria-pressed="true">Classement</button>
 </div>
+<button type="button" class="imp" id="imp">Imprimer / PDF</button>
 </div>
 </header>
 <p id="msg" hidden></p>
@@ -95,6 +114,8 @@ function calculer(d){
 // </calcul>
 function afficher(d){
   const r=calculer(d);
+  const nj=d.joueurs.length;
+  document.documentElement.style.setProperty('--fp',nj<=12?'11px':nj<=18?'9.5px':'8px');
   $('#t').textContent=d.titre;$('#st').textContent=d.sousTitre;document.title=d.titre;
   $('#cl tbody').innerHTML=r.ordre.map((i,k)=>{const s=r.st[i];return`<tr><td>${k+1}</td><td class="nm">${esc(d.joueurs[i])}</td><td>${s.pj}</td><td>${s.vic}</td><td>${s.pp}</td><td>${s.pc}</td></tr>`;}).join('');
   $('#gr thead').innerHTML='<tr><th class="nm">Participant</th>'+d.joueurs.map(n=>`<th><div class="vt">${esc(n)}</div></th>`).join('')+'</tr>';
@@ -123,6 +144,18 @@ function show(v){
 $('#b-classement').onclick=()=>show('classement');
 $('#b-resultats').onclick=()=>show('resultats');
 $('#rafr').onclick=charger;
+$('#imp').onclick=()=>{
+  const vue=$('#v-classement').hidden?'Résultats par participant':'Classement';
+  const jour=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const ancien=document.title;
+  document.title=ancien+' - '+vue+' - '+jour;
+  let st=document.getElementById('pg');
+  if(!st){st=document.createElement('style');st.id='pg';document.head.appendChild(st);}
+  st.textContent='@page{size:'+(vue==='Classement'?'portrait':'landscape')+';margin:10mm}';
+  const fin=()=>{document.title=ancien;window.removeEventListener('afterprint',fin);};
+  window.addEventListener('afterprint',fin);
+  window.print();
+};
 show(location.hash==='#resultats'?'resultats':'classement');
 charger();
 </script>
