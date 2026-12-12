@@ -31,16 +31,21 @@ select,input{font:inherit;min-height:48px;padding:8px 10px;border:1px solid var(
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn{font:inherit;font-weight:700;min-height:50px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);cursor:pointer;padding:0 18px}
 .btn.sec{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+#fin{border:2px solid var(--acc);border-radius:10px;padding:14px;display:grid;gap:12px}
+#fin p{margin:0;font-size:1.3rem;font-weight:700;text-align:center}
 .btn:disabled{opacity:.6;cursor:wait}
 #conf{border:2px solid var(--acc);border-radius:10px;padding:14px;display:grid;gap:12px}
 #conf p{margin:0;font-size:1.2rem;font-weight:600;text-align:center}
 #res{display:none;margin:0 0 16px;padding:14px;text-align:center;font-weight:700;font-size:1.5rem;border:3px solid;border-radius:10px}
 #res.ok{display:block;color:var(--ok);border-color:var(--ok);background:rgba(20,150,80,.12)}
+#res.att{display:block;color:var(--ink);border-color:var(--acc);background:var(--band)}
 #res.ko{display:block;color:var(--ko);border-color:var(--ko);background:rgba(200,30,30,.12);animation:clignote .7s 6}
 #res .titre{display:block;font-size:2.1rem;text-transform:uppercase;letter-spacing:.5px}
 @keyframes clignote{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){#res.ko{animation:none}}
 .retour{text-align:center;margin-top:16px}
+@media (max-width:520px){.duo{grid-template-columns:1fr}#res .titre{font-size:1.6rem}#res{font-size:1.25rem}h1{font-size:1.6rem}}
 </style>
 </head>
 <body>
@@ -67,7 +72,12 @@ select,input{font:inherit;min-height:48px;padding:8px 10px;border:1px solid var(
 <button class="btn" id="oui">Envoyer</button>
 <button class="btn sec" id="non">Corriger</button>
 </div>
-<p class="retour"><a href="index.html#resultats" class="lien">Voir les résultats par participant</a></p>
+<div id="fin" hidden>
+<p>Voulez-vous saisir une autre partie ?</p>
+<button type="button" class="btn" id="autre">Oui, saisir une autre partie</button>
+<a class="btn sec" href="index.html#resultats">Non, voir les résultats par participant</a>
+</div>
+<p class="retour" id="retour"><a href="index.html#resultats" class="lien">Voir les résultats par participant</a></p>
 </main>
 <script src="config.js"></script>
 <script>
@@ -105,29 +115,37 @@ $('#f').addEventListener('submit',e=>{
   const j1=$('#j1').value,j2=$('#j2').value,s1=$('#s1').value,s2=$('#s2').value;
   if(j1===j2){msg('Joueurs identiques','ko','Les deux joueurs doivent être différents.');return;}
   if(s1===s2){msg('Pointages égaux','ko','Les deux pointages ne peuvent pas être égaux.');return;}
-  $('#resume').textContent=j1+' '+s1+'  –  '+s2+' '+j2;
+  const [a,m,j]=$('#date').value.split('-').map(Number);
+  const quand=new Date(a,m-1,j).toLocaleDateString('fr-CA',{dateStyle:'long'});
+  $('#resume').textContent=j1+' '+s1+'  –  '+s2+' '+j2+' ('+quand+')';
   $('#conf').hidden=false;$('#f').hidden=true;
 });
+$('#autre').onclick=()=>{$('#fin').hidden=true;$('#retour').hidden=false;$('#f').hidden=false;msg('');$('#s1').focus();};
 $('#non').onclick=()=>{$('#conf').hidden=true;$('#f').hidden=false;};
 $('#oui').onclick=async()=>{
-  const b=$('#oui');b.disabled=true;b.textContent='Envoi…';
+  const bt=$('#oui');bt.disabled=true;
   const d={nip:$('#nip').value,j1:$('#j1').value,j2:$('#j2').value,s1:Number($('#s1').value),s2:Number($('#s2').value),date:$('#date').value,initiales:$('#ini').value};
+  $('#conf').hidden=true;
+  msg('Envoi en cours…','att','Patientez quelques secondes.');
+  const ctl=new AbortController();
+  const tmr=setTimeout(()=>ctl.abort(),30000);
   try{
-    const rep=await fetch(URL_SCRIPT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
+    const rep=await fetch(URL_SCRIPT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:ctl.signal});
     const r=await rep.json();
-    $('#conf').hidden=true;$('#f').hidden=false;
+    $('#f').hidden=false;
     if(r.ok){
       msg('Partie enregistrée. Merci !','ok');
       $('#s1').selectedIndex=0;$('#s2').selectedIndex=0;
+      $('#f').hidden=true;$('#fin').hidden=false;$('#retour').hidden=true;
     }else if(/NIP invalide/i.test(r.message||'')){
       msg('Mauvais NIP','ko','La partie n’a pas été enregistrée. Vérifiez votre NIP.');
       $('#nip').focus();$('#nip').select();
     }else{msg('Partie refusée','ko',r.message||'La partie n’a pas été enregistrée.');}
   }catch(err){
-    $('#conf').hidden=true;$('#f').hidden=false;
-    msg('Aucune réponse reçue','ko','La partie est peut-être enregistrée : vérifiez les résultats avant de renvoyer.');
-  }
-  b.disabled=false;b.textContent='Envoyer';
+    console.error(err);
+    $('#f').hidden=false;
+    msg('Aucune réponse reçue','ko','La partie est peut-être enregistrée : vérifiez les résultats avant de renvoyer. (Détail : '+(err&&err.name?err.name:'erreur')+')');
+  }finally{clearTimeout(tmr);bt.disabled=false;}
 };
 init();
 </script>
