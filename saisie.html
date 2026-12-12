@@ -115,6 +115,7 @@ $('#f').addEventListener('submit',e=>{
   const j1=$('#j1').value,j2=$('#j2').value,s1=$('#s1').value,s2=$('#s2').value;
   if(j1===j2){msg('Joueurs identiques','ko','Les deux joueurs doivent être différents.');return;}
   if(s1===s2){msg('Pointages égaux','ko','Les deux pointages ne peuvent pas être égaux.');return;}
+  if(Math.max(Number(s1),Number(s2))!==donnees.max){msg('Pointage incorrect','ko','Un des deux joueurs doit avoir '+donnees.max+' points.');return;}
   const [a,m,j]=$('#date').value.split('-').map(Number);
   const quand=new Date(a,m-1,j).toLocaleDateString('fr-CA',{dateStyle:'long'});
   $('#resume').textContent=j1+' '+s1+'  –  '+s2+' '+j2+' ('+quand+')';
