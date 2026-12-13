@@ -64,7 +64,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 <label>Résultat du joueur 2<select id="s2" required></select></label>
 </div>
 <label>NIP<input type="password" id="nip" autocomplete="off" required></label>
-<label>Vos initiales (facultatif)<input type="text" id="ini" maxlength="10"></label>
+<label>Vos initiales<input type="text" id="ini" minlength="2" maxlength="10" required></label>
 <button type="submit" class="btn" id="go">Vérifier</button>
 </form>
 <div id="conf" hidden>
@@ -116,6 +116,7 @@ $('#f').addEventListener('submit',e=>{
   if(j1===j2){msg('Joueurs identiques','ko','Les deux joueurs doivent être différents.');return;}
   if(s1===s2){msg('Pointages égaux','ko','Les deux pointages ne peuvent pas être égaux.');return;}
   if(Math.max(Number(s1),Number(s2))!==donnees.max){msg('Pointage incorrect','ko','Un des deux joueurs doit avoir '+donnees.max+' points.');return;}
+  if($('#ini').value.replace(/^[=+\-@\s]+/,'').trim().length<2){msg('Initiales manquantes','ko','Inscrivez vos initiales (au moins 2 caractères).');return;}
   const [a,m,j]=$('#date').value.split('-').map(Number);
   const quand=new Date(a,m-1,j).toLocaleDateString('fr-CA',{dateStyle:'long'});
   $('#resume').textContent=j1+' '+s1+'  –  '+s2+' '+j2+' ('+quand+')';
